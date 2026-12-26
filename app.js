@@ -2742,7 +2742,7 @@
     if (typeof window.__slClearMentionChip === 'function') window.__slClearMentionChip();
     setStatus(
       'connected',
-      savedPartner ? savedPartner.name : 'Connected with a stranger',
+      savedPartner ? savedPartner.name : 'Connected',
       savedPartner
         ? (friendOnline ? 'Online' : 'Offline • Messages delivered to inbox')
         : (sharedInterests.length > 0 ? `Shared: ${sharedInterests.join(', ')}` : `Region: ${regionLabel}`)
