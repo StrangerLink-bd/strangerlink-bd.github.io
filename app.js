@@ -287,7 +287,7 @@
   let aiCustomGreeting = '';
   let aiCustomPersona = '';
   let aiNameConfig = 'Stranger AI';
-  let aiSubConfig = 'Made by CodeStitcher • tap Next anytime';
+  let aiSubConfig = 'Made by CodeStitcher';
   let aiTempConfig = 0.9;
   let aiMemoryConfig = 14;
   let aiLangConfig = 'auto';
@@ -305,7 +305,7 @@
     db.ref('rooms/__config__/aiIdentity').on('value', (s) => {
       const v = s.val() || {};
       aiNameConfig = v.name ? String(v.name) : 'Stranger AI';
-      aiSubConfig = v.subtitle ? String(v.subtitle) : 'Made by CodeStitcher • tap Next anytime';
+      aiSubConfig = v.subtitle ? String(v.subtitle) : 'Made by CodeStitcher';
     });
     db.ref('rooms/__config__/aiBrain').on('value', (s) => {
       const v = s.val() || {};
