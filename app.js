@@ -5246,11 +5246,12 @@
     const aiMentionPopup = document.getElementById('ai-mention-popup');
     const aiMentionPick = document.getElementById('ai-mention-pick');
     const aiMentionChip = document.getElementById('ai-mention-active-chip');
+    const aiMentionBar = document.getElementById('ai-mention-bar');
 
     window.__slMentionAiActive = false;
     window.__slClearMentionChip = () => {
       window.__slMentionAiActive = false;
-      if (aiMentionChip) aiMentionChip.classList.add('hidden');
+      if (aiMentionBar) aiMentionBar.classList.add('hidden');
       if (aiMentionPopup) aiMentionPopup.classList.add('hidden');
     };
 
@@ -5260,7 +5261,7 @@
         messageInput.value = messageInput.value.replace(/(^|\s)@[a-z\s]{0,12}$/i, '$1').trimStart();
       }
       window.__slMentionAiActive = true;
-      if (aiMentionChip) aiMentionChip.classList.remove('hidden');
+      if (aiMentionBar) aiMentionBar.classList.remove('hidden');
       if (aiMentionPopup) aiMentionPopup.classList.add('hidden');
       messageInput.focus();
     };
