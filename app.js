@@ -2123,7 +2123,9 @@
     meta.className = 'msg-meta';
     const timeSpan = document.createElement('span');
     let senderLabel = isMe ? (isPrivateGroup && myPrivateNum ? `You (Stranger ${myPrivateNum})` : 'You') : 'Stranger';
-    if (!isMe && isPrivateGroup) {
+    if (!isMe && (msgData.from === 'Stranger AI' || msgData.from === CS_AI_UID)) {
+      senderLabel = aiNameConfig || 'Stranger AI';
+    } else if (!isMe && isPrivateGroup) {
       const sNum = msgData.senderNum || (privateMembersMap[msgData.from] && privateMembersMap[msgData.from].num);
       if (sNum) senderLabel = `Stranger ${sNum}`;
     } else if (!isMe && !isPrivateGroup) {
