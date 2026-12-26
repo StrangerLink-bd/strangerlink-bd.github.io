@@ -568,6 +568,8 @@ body {
   font-size: 14px;
   font-weight: 600;
   color: var(--text);
+  min-width: 0;
+  flex: 0 1 auto;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1209,6 +1211,14 @@ body {
     height: calc(100dvh - 82px);
     min-height: 360px;
     border-radius: 18px;
+  }
+  .chat-topbar {
+    padding: 10px 12px;
+    gap: 6px;
+  }
+  #ai-vibe-btn {
+    padding: 5px 9px;
+    font-size: 11.5px;
   }
   .msg-row {
     max-width: 88%;
