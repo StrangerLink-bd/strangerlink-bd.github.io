@@ -41,7 +41,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=19" />
+  <link rel="stylesheet" href="styles.css?v=20" />
 </head>
 <body>
   <!-- Sticky Minimalist StrangerLink Header -->
@@ -442,6 +442,17 @@
           </div>
         </div>
 
+        <!-- Messenger-style @Stranger AI Mention Popup -->
+        <div class="mention-popup hidden" id="ai-mention-popup">
+          <button type="button" class="mention-option" id="ai-mention-pick">
+            <span class="mention-avatar">🤖</span>
+            <span class="mention-info">
+              <strong>Stranger AI</strong>
+              <small>Mention to ask AI in this chat</small>
+            </span>
+          </button>
+        </div>
+
         <!-- Composer Bar -->
         <form class="chat-composer" id="chat-form" autocomplete="off">
           <button type="button" class="btn-skip" id="skip-btn" title="Skip to a new stranger (Esc)">
@@ -478,7 +489,8 @@
             </div>
           </div>
           <span class="vanish-pill hidden" id="vanish-pill" title="Messages auto-delete in 10s">⏳ 10s</span>
-          <button type="button" class="btn-outline-sm hidden" id="ai-mention-pill" title="Ask Stranger AI in this room" style="padding:5px 9px;font-size:11.5px;flex-shrink:0;">@ai</button>
+          <button type="button" class="mention-chip hidden" id="ai-mention-active-chip" title="Remove @Stranger AI mention">🤖 @Stranger AI &times;</button>
+          <button type="button" class="btn-outline-sm hidden" id="ai-mention-pill" title="Mention Stranger AI in this chat" style="padding:5px 9px;font-size:11.5px;flex-shrink:0;">@ai</button>
           <input
             type="text"
             id="message-input"
@@ -812,7 +824,7 @@
     </div>
   </div>
 
-  <script src="app.js?v=55"></script>
+  <script src="app.js?v=56"></script>
   <script>
     (function () {
       const bindModal = (openId, modalId, closeId) => {

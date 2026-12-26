@@ -1991,7 +1991,23 @@
         }
       });
     } else {
-      textEl.textContent = msgData.text;
+      const txt = String(msgData.text || '');
+      const mentionRe = /(@Stranger AI|@ai\b)/gi;
+      if (mentionRe.test(txt)) {
+        mentionRe.lastIndex = 0;
+        txt.split(mentionRe).forEach((part) => {
+          if (/^(@Stranger AI|@ai)$/i.test(part)) {
+            const sp = document.createElement('span');
+            sp.className = 'mention-highlight';
+            sp.textContent = '@Stranger AI';
+            textEl.appendChild(sp);
+          } else if (part) {
+            textEl.appendChild(document.createTextNode(part));
+          }
+        });
+      } else {
+        textEl.textContent = txt;
+      }
     }
     bubble.appendChild(textEl);
   }
@@ -2651,6 +2667,9 @@
 
     const regionLabel = region === 'BD' ? 'Only Bangladesh' : (region === 'Private' ? 'Private Room' : 'Global');
     const friendOnline = savedPartner ? isUserOnline(partnerUid) : false;
+    const aiMentionPill = document.getElementById('ai-mention-pill');
+    if (aiMentionPill) aiMentionPill.classList.remove('hidden');
+    if (typeof window.__slClearMentionChip === 'function') window.__slClearMentionChip();
     setStatus(
       'connected',
       savedPartner ? savedPartner.name : 'Connected with a stranger',
@@ -3062,7 +3081,12 @@
 
     const e2eeToggle = document.getElementById('private-e2ee-toggle');
     const useE2ee = isPrivateGroup && e2eeToggle && e2eeToggle.checked && window.crypto && window.crypto.subtle && typeof window.__slEncryptE2ee === 'function';
-    const rawMsgForAi = check.text;
+    const mentionActive = Boolean(window.__slMentionAiActive);
+    if (mentionActive && !/^@(stranger\s*ai|ai)\b/i.test(check.text)) {
+      payload.text = `@Stranger AI ${payload.text}`;
+    }
+    const rawMsgForAi = payload.text;
+    if (typeof window.__slClearMentionChip === 'function') window.__slClearMentionChip();
 
     const dispatchPayload = async () => {
       if (useE2ee && privateRoomCode) {
@@ -3077,13 +3101,13 @@
         } catch (_) {}
       }
       db.ref(`rooms/${currentRoomId}/messages`).push(payload);
-      if (isPrivateGroup && /^@ai(\s+|$)/i.test(rawMsgForAi)) {
-        const q = rawMsgForAi.replace(/^@ai\s*/i, '').trim() || 'Say hello to everyone in this private room!';
-        askGeminiCsAi(`[Group Room Co-Host] ${q}`).then((reply) => {
-          if (chatState === 'connected' && isPrivateGroup && currentRoomId) {
+      if (mentionActive || /\B@(ai|stranger\s*ai)\b/i.test(rawMsgForAi)) {
+        const q = rawMsgForAi.replace(/@(stranger\s*ai|ai)\b/gi, '').trim() || 'Say hello to everyone in this chat!';
+        askGeminiCsAi(`[Chat Co-Host] ${q}`).then((reply) => {
+          if (chatState === 'connected' && !isAiChat && currentRoomId) {
             db.ref(`rooms/${currentRoomId}/messages`).push({
               from: 'Stranger AI',
-              senderNum: '🤖 AI',
+              senderNum: isPrivateGroup ? '🤖 AI' : null,
               text: `🤖 ${reply}`,
               ts: firebase.database.ServerValue.TIMESTAMP
             }).catch(() => {});
@@ -5219,14 +5243,55 @@
       return new TextDecoder().decode(ptBuf);
     };
     const aiMentionPill = document.getElementById('ai-mention-pill');
+    const aiMentionPopup = document.getElementById('ai-mention-popup');
+    const aiMentionPick = document.getElementById('ai-mention-pick');
+    const aiMentionChip = document.getElementById('ai-mention-active-chip');
+
+    window.__slMentionAiActive = false;
+    window.__slClearMentionChip = () => {
+      window.__slMentionAiActive = false;
+      if (aiMentionChip) aiMentionChip.classList.add('hidden');
+      if (aiMentionPopup) aiMentionPopup.classList.add('hidden');
+    };
+
+    const activateMentionChip = (stripAtToken) => {
+      if (chatState !== 'connected' || isAiChat) return;
+      if (stripAtToken) {
+        messageInput.value = messageInput.value.replace(/(^|\s)@[a-z\s]{0,12}$/i, '$1').trimStart();
+      }
+      window.__slMentionAiActive = true;
+      if (aiMentionChip) aiMentionChip.classList.remove('hidden');
+      if (aiMentionPopup) aiMentionPopup.classList.add('hidden');
+      messageInput.focus();
+    };
+
     if (aiMentionPill) {
-      aiMentionPill.addEventListener('click', () => {
-        if (chatState !== 'connected') return;
-        const cur = messageInput.value;
-        if (!/^@ai\b/i.test(cur)) {
-          messageInput.value = `@ai ${cur}`;
-        }
+      aiMentionPill.addEventListener('click', () => activateMentionChip(false));
+    }
+    if (aiMentionPick) {
+      aiMentionPick.addEventListener('click', () => activateMentionChip(true));
+    }
+    if (aiMentionChip) {
+      aiMentionChip.addEventListener('click', () => {
+        window.__slClearMentionChip();
         messageInput.focus();
+      });
+    }
+    if (messageInput && aiMentionPopup) {
+      messageInput.addEventListener('input', () => {
+        if (chatState !== 'connected' || isAiChat) {
+          aiMentionPopup.classList.add('hidden');
+          return;
+        }
+        const m = messageInput.value.match(/(?:^|\s)@([a-z\s]{0,12})$/i);
+        if (m) {
+          const q = m[1].trim().toLowerCase();
+          if (!q || 'stranger ai'.startsWith(q) || 'ai'.startsWith(q)) {
+            aiMentionPopup.classList.remove('hidden');
+            return;
+          }
+        }
+        aiMentionPopup.classList.add('hidden');
       });
     }
   })();

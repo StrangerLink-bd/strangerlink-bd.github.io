@@ -2478,3 +2478,92 @@ body.in-chat-mode .chat-messages {
   0% { transform: scale(0.35); opacity: 0.75; }
   100% { transform: scale(1.35); opacity: 0; }
 }
+
+/* ==================== MESSENGER-STYLE @STRANGER AI MENTION ==================== */
+.mention-popup {
+  margin: 0 14px 8px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16);
+  overflow: hidden;
+  animation: modalSpringIn 0.16s ease both;
+}
+
+.mention-option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  font-family: var(--font);
+}
+
+.mention-option:hover {
+  background: var(--surface-muted);
+}
+
+.mention-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgba(37, 99, 235, 0.14);
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+
+.mention-info {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.mention-info strong { font-size: 13.5px; }
+.mention-info small { font-size: 11.5px; color: var(--text-muted); }
+
+.mention-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(37, 99, 235, 0.45);
+  background: rgba(37, 99, 235, 0.14);
+  color: #2563eb;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+[data-theme="dark"] .mention-chip {
+  color: #60a5fa;
+  background: rgba(59, 130, 246, 0.2);
+}
+
+.mention-highlight {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgba(37, 99, 235, 0.16);
+  color: #2563eb;
+  font-weight: 700;
+}
+
+.msg-row.me .mention-highlight {
+  background: rgba(255, 255, 255, 0.22);
+  color: inherit;
+}
+
+[data-theme="dark"] .msg-row.stranger .mention-highlight {
+  background: rgba(59, 130, 246, 0.24);
+  color: #60a5fa;
+}
