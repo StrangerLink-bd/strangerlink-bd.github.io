@@ -2357,7 +2357,7 @@
       : activeLang === 'bangla' ? ' Always reply in Bengali script.'
       : activeLang === 'english' ? ' Always reply in English.' : '';
     const activePersona = window.__slSessionAiPersona || aiCustomPersona;
-    const sysPrompt = `${CS_AI_SYSTEM}${activePersona ? ' Additional behavior: ' + activePersona : ''}${langRule}`;
+    const sysPrompt = `${activePersona ? 'STRICT PERSONA INSTRUCTION (HIGHEST PRIORITY): ' + activePersona + ' ' : ''}${CS_AI_SYSTEM}${langRule}`;
 
     try {
       const controller = new AbortController();
@@ -5076,6 +5076,7 @@
         const lang = aiVibeLang ? aiVibeLang.value : '';
         window.__slSessionAiPersona = custom;
         window.__slSessionAiLang = lang;
+        csAiHistory = [];
         if (aiVibeBtn) {
           aiVibeBtn.textContent = custom ? `✨ ${selectedVibeLabel}` : '✨ Vibe';
         }
