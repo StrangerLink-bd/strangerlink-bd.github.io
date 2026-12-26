@@ -5,7 +5,7 @@ on:
     inputs:
       build_type:
         description: 'Build debug APK or release AAB (Play Store)'
-        required: true
+        required: false
         default: 'apk'
         type: choice
         options:
@@ -43,19 +43,22 @@ jobs:
           npx cap sync android
 
       - name: Inject Firebase google-services.json (if secret set)
-        if: ${{ secrets.FIREBASE_GOOGLE_SERVICES_B64 != '' }}
+        env:
+          FIREBASE_B64: ${{ secrets.FIREBASE_GOOGLE_SERVICES_B64 }}
         run: |
-          echo "${{ secrets.FIREBASE_GOOGLE_SERVICES_B64 }}" | base64 -d > android/app/google-services.json
+          if [ -n "$FIREBASE_B64" ]; then
+            echo "$FIREBASE_B64" | base64 -d > android/app/google-services.json
+          fi
 
       - name: Build Debug APK
-        if: ${{ github.event.inputs.build_type != 'aab' }}
+        if: inputs.build_type != 'aab'
         run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
 
       - name: Build Release AAB (Play Store)
-        if: ${{ github.event.inputs.build_type == 'aab' }}
+        if: inputs.build_type == 'aab'
         run: |
           cd android
           chmod +x gradlew
@@ -64,7 +67,7 @@ jobs:
       - name: Upload APK / AAB Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: strangerlink-android-${{ github.event.inputs.build_type }}
+          name: strangerlink-android-${{ inputs.build_type || 'apk' }}
           path: |
             android/app/build/outputs/apk/debug/*.apk
             android/app/build/outputs/bundle/release/*.aab
