@@ -1326,7 +1326,7 @@ body {
   border-radius: 14px;
   padding: 5px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16);
-  z-index: 60;
+  z-index: 120;
   animation: popIn 0.12s ease;
 }
 
@@ -2612,6 +2612,8 @@ body.in-chat-mode .chat-messages {
 }
 
 .chat-topbar {
+  position: relative;
+  z-index: 35;
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
 }

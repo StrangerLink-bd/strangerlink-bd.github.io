@@ -1097,7 +1097,7 @@
     chatMenu.classList.toggle('hidden');
   });
   document.addEventListener('click', (e) => {
-    if (!chatMenu.classList.contains('hidden') && !chatMenu.contains(e.target) && e.target !== chatMenuBtn) {
+    if (!chatMenu.classList.contains('hidden') && !chatMenu.contains(e.target) && !chatMenuBtn.contains(e.target)) {
       chatMenu.classList.add('hidden');
     }
   });
@@ -3104,6 +3104,8 @@
       }
       db.ref(`rooms/${currentRoomId}/messages`).push(payload);
       if (mentionActive || /\B@(ai|stranger\s*ai)\b/i.test(rawMsgForAi)) {
+        const vb = document.getElementById('ai-vibe-btn');
+        if (vb) vb.classList.remove('hidden');
         const q = rawMsgForAi.replace(/@(stranger\s*ai|ai)\b/gi, '').trim() || 'Say hello to everyone in this chat!';
         askGeminiCsAi(`[Chat Co-Host] ${q}`).then((reply) => {
           if (chatState === 'connected' && !isAiChat && currentRoomId) {
