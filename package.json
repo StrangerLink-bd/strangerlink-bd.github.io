@@ -5,6 +5,8 @@
   "main": "server.js",
   "scripts": {
     "build": "echo Static site ready",
+    "build:www": "node -e \"const fs=require('fs'),p=require('path');fs.rmSync('www',{recursive:true,force:true});fs.mkdirSync('www',{recursive:true});['index.html','app.js','styles.css','sw.js','manifest.json','icon.svg','strangerlink_official_dp.png','admin.html'].forEach(f=>{if(fs.existsSync(f))fs.copyFileSync(f,p.join('www',f));});\"",
+    "cap:sync": "npm run build:www && npx cap sync",
     "start": "node server.js",
     "dev": "node --watch server.js"
   },

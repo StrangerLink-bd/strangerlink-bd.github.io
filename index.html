@@ -754,8 +754,9 @@
         <li><strong>Priority Matching &amp; Custom Flair:</strong> Stand out with a custom flair badge.</li>
         <li><strong>Free via Referrals:</strong> Invite <strong>3 friends</strong> (<span id="ref-progress-text">0/3</span>) to unlock <strong>7 days Pro free!</strong></li>
       </ul>
-      <div style="display:flex;gap:8px;margin-bottom:12px;">
-        <button type="button" class="btn-black-pill" id="copy-ref-btn" style="flex:1;">Copy Referral Link</button>
+      <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+        <button type="button" class="btn-black-pill" id="copy-ref-btn" style="flex:1;min-width:140px;">Copy Referral Link</button>
+        <button type="button" class="btn-outline-pill" id="share-vibe-card-btn" style="flex:1;min-width:140px;">📸 Share Vibe Card</button>
       </div>
       <div id="pro-flair-wrap" style="margin-bottom:12px;">
         <label class="field-label" style="margin-bottom:6px;">Pro Flair</label>
@@ -831,7 +832,7 @@
     </div>
   </div>
 
-  <script src="app.js?v=65"></script>
+  <script src="app.js?v=66"></script>
   <script>
     (function () {
       const bindModal = (openId, modalId, closeId) => {

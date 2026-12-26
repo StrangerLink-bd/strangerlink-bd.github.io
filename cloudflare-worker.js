@@ -27,7 +27,37 @@ export default {
     }
 
     try {
+      const reqUrl = new URL(request.url);
       const payload = await request.json();
+
+      if (reqUrl.pathname === '/push-notify') {
+        if (!env.FCM_SERVER_KEY) {
+          return new Response(JSON.stringify({ ok: false, error: 'FCM_SERVER_KEY not configured' }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': ALLOWED_ORIGIN }
+          });
+        }
+        const fcmRes = await fetch('https://fcm.googleapis.com/fcm/send', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `key=${env.FCM_SERVER_KEY}`
+          },
+          body: JSON.stringify({
+            to: payload.token,
+            notification: {
+              title: payload.title || 'StrangerLink',
+              body: payload.body || 'You have a new message!'
+            },
+            data: payload.data || {}
+          })
+        });
+        const fcmText = await fcmRes.text();
+        return new Response(fcmText, {
+          status: fcmRes.status,
+          headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': ALLOWED_ORIGIN }
+        });
+      }
       let lastResText = '';
       let lastStatus = 500;
 

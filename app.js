@@ -3374,6 +3374,23 @@
       } else {
         gameStatusText.textContent = `Tic-Tac-Toe • ${isAiChat ? 'Stranger AI' : 'Stranger'} won!`;
       }
+      if (typeof window.__slShareStoryCard === 'function') {
+        const shareBtn = document.createElement('button');
+        shareBtn.type = 'button';
+        shareBtn.className = 'btn-outline-sm';
+        shareBtn.style.marginLeft = '8px';
+        shareBtn.textContent = '📸 Share';
+        shareBtn.addEventListener('click', () => {
+          window.__slShareStoryCard({
+            badge: 'TIC-TAC-TOE',
+            statValue: result.symbol === 'draw' ? 'DRAW' : (result.symbol === mySymbol ? 'VICTORY 🎉' : 'GG!'),
+            statLabel: result.symbol === mySymbol ? `Won playing as ${mySymbol}` : 'Played on StrangerLink',
+            headline: 'Beat a random stranger in live Tic-Tac-Toe!',
+            subline: `Trust Score: ${window.__slTrustScore || 100} 🔥`
+          });
+        });
+        gameStatusText.appendChild(shareBtn);
+      }
     } else {
       gameStatusText.textContent = g.turn === myUid
         ? `Tic-Tac-Toe • Your turn (${mySymbol})`
@@ -4227,6 +4244,24 @@
       wcNextHint.innerHTML = st.endedReason
         ? `⏱️ <strong>${st.endedReason}</strong> ${st.winnerUid === myUid ? 'You win the round!' : 'Opponent wins the round!'}`
         : `Next word starts with: <strong>${reqChar}</strong>`;
+      if (st.endedReason && typeof window.__slShareStoryCard === 'function') {
+        const wcShareBtn = document.createElement('button');
+        wcShareBtn.type = 'button';
+        wcShareBtn.className = 'btn-outline-sm';
+        wcShareBtn.style.marginLeft = '8px';
+        wcShareBtn.textContent = '📸 Share Streak';
+        wcShareBtn.addEventListener('click', () => {
+          const totalWords = (st.words || []).length;
+          window.__slShareStoryCard({
+            badge: 'WORD CHAIN (শব্দ খেলা)',
+            statValue: `${totalWords} WORDS`,
+            statLabel: st.winnerUid === myUid ? '🏆 Round Winner!' : '🔥 Epic Word Rally',
+            headline: `Built a ${totalWords}-word chain on StrangerLink!`,
+            subline: `Your Score: ${(st.scores && st.scores[myUid]) || 0} • Trust: ${window.__slTrustScore || 100}`
+          });
+        });
+        wcNextHint.appendChild(wcShareBtn);
+      }
     }
 
     const scores = st.scores || {};
@@ -5019,12 +5054,30 @@
 
       const recBtn = document.createElement('button');
       recBtn.type = 'button'; recBtn.className = 'btn-accept-sm';
-      recBtn.textContent = '⚡ Reconnect';
-      recBtn.addEventListener('click', () => {
-        if (!window.__slIsPro) {
-          document.getElementById('pro-modal').classList.remove('hidden');
-          showToast('Reconnect is a StrangerLink Pro feature (3 referrals = Free!)');
-          return;
+      const hasAdCredits = () => (Number(localStorage.getItem('sl_ad_reconnects') || '0') || 0) > 0;
+      const updateRecLabel = () => {
+        recBtn.textContent = (window.__slIsPro || hasAdCredits()) ? '⚡ Reconnect' : '🎬 Watch Ad / Reconnect';
+      };
+      updateRecLabel();
+      recBtn.addEventListener('click', async () => {
+        if (!window.__slIsPro && !hasAdCredits()) {
+          if (typeof window.__slWatchRewardedAdForReconnect === 'function') {
+            const rewarded = await window.__slWatchRewardedAdForReconnect();
+            if (!rewarded) {
+              document.getElementById('pro-modal').classList.remove('hidden');
+              showToast('Unlock Pro (3 referrals) or watch a rewarded ad in the app!');
+              return;
+            }
+            updateRecLabel();
+          } else {
+            document.getElementById('pro-modal').classList.remove('hidden');
+            showToast('Reconnect is a StrangerLink Pro feature (3 referrals = Free!)');
+            return;
+          }
+        }
+        if (!window.__slIsPro && hasAdCredits()) {
+          const cur = Number(localStorage.getItem('sl_ad_reconnects') || '0') || 0;
+          localStorage.setItem('sl_ad_reconnects', String(Math.max(0, cur - 1)));
         }
         if (!isUserOnline(partnerUid)) {
           showToast('Previous stranger is offline now.');
@@ -5075,10 +5128,26 @@
         });
       });
 
+      const shareCardBtn = document.createElement('button');
+      shareCardBtn.type = 'button'; shareCardBtn.className = 'btn-outline-sm';
+      shareCardBtn.textContent = '📸 Share Card';
+      shareCardBtn.addEventListener('click', () => {
+        if (typeof window.__slShareStoryCard === 'function') {
+          window.__slShareStoryCard({
+            badge: 'STRANGERLINK VIBE',
+            statValue: `${window.__slTrustScore || 100} 🔥`,
+            statLabel: 'Safe Vibe Trust Score',
+            headline: 'Just had a great anonymous chat on StrangerLink!',
+            subline: window.__slCampusTag ? `Verified ${window.__slCampusTag} Student` : 'Anonymous • Zero History • BD & Global'
+          });
+        }
+      });
+
       card.appendChild(lbl);
       card.appendChild(upBtn);
       card.appendChild(downBtn);
       card.appendChild(recBtn);
+      card.appendChild(shareCardBtn);
       chatMessages.appendChild(card);
       scrollToBottom(true);
     };
@@ -5388,7 +5457,7 @@
         messageInput.focus();
       });
     }
-    if (messageInput && aiMentionPopup) {
+    if (aiMentionPopup) {
       messageInput.addEventListener('input', () => {
         if (chatState !== 'connected' || isAiChat) {
           aiMentionPopup.classList.add('hidden');
@@ -5405,5 +5474,213 @@
         aiMentionPopup.classList.add('hidden');
       });
     }
+  })();
+
+  // ==================== VIRAL SHAREABLE STORY CARDS (#5) ====================
+  (function initViralStoryCards() {
+    function wrapText(ctx, text, maxWidth) {
+      const words = String(text || '').split(/\s+/);
+      const lines = [];
+      let cur = '';
+      words.forEach((w) => {
+        const next = cur ? `${cur} ${w}` : w;
+        if (ctx.measureText(next).width > maxWidth && cur) {
+          lines.push(cur);
+          cur = w;
+        } else {
+          cur = next;
+        }
+      });
+      if (cur) lines.push(cur);
+      return lines;
+    }
+
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    window.__slShareStoryCard = async function (opts = {}) {
+      const badge = opts.badge || 'STRANGERLINK VIBE';
+      const statValue = opts.statValue || `${window.__slTrustScore || 100} 🔥`;
+      const statLabel = opts.statLabel || 'Safe Vibe Trust Score';
+      const headline = opts.headline || 'Anonymous 1-on-1 Chat, Voice & Games';
+      const subline = opts.subline || 'Made by CodeStitcher • BD & Global';
+      const refUrl = `https://strangerlink-bd.github.io/?ref=${encodeURIComponent(myUid)}`;
+
+      const canvas = document.createElement('canvas');
+      canvas.width = 1080;
+      canvas.height = 1920;
+      const ctx = canvas.getContext('2d');
+
+      const bg = ctx.createLinearGradient(0, 0, 1080, 1920);
+      bg.addColorStop(0, '#09090D');
+      bg.addColorStop(0.5, '#12131C');
+      bg.addColorStop(1, '#09090D');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, 1080, 1920);
+
+      const glow = ctx.createRadialGradient(540, 620, 40, 540, 620, 520);
+      glow.addColorStop(0, 'rgba(37, 99, 235, 0.34)');
+      glow.addColorStop(1, 'rgba(37, 99, 235, 0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, 1080, 1920);
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '800 54px Inter, system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('StrangerLink', 540, 210);
+
+      ctx.fillStyle = 'rgba(255,255,255,0.08)';
+      roundRect(ctx, 290, 260, 500, 64, 32);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = '#93C5FD';
+      ctx.font = '700 26px Inter, system-ui, sans-serif';
+      ctx.fillText(badge, 540, 302);
+
+      ctx.fillStyle = 'rgba(255,255,255,0.05)';
+      roundRect(ctx, 90, 440, 900, 760, 48);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '800 120px Inter, system-ui, sans-serif';
+      ctx.fillText(statValue, 540, 690);
+
+      ctx.fillStyle = '#A1A1AA';
+      ctx.font = '600 36px Inter, system-ui, sans-serif';
+      ctx.fillText(statLabel, 540, 765);
+
+      ctx.fillStyle = '#F4F4F5';
+      ctx.font = '700 46px Inter, system-ui, sans-serif';
+      const lines = wrapText(ctx, headline, 780);
+      lines.slice(0, 3).forEach((ln, i) => {
+        ctx.fillText(ln, 540, 900 + i * 62);
+      });
+
+      ctx.fillStyle = '#9CA3AF';
+      ctx.font = '500 30px Inter, system-ui, sans-serif';
+      ctx.fillText(subline, 540, 1120);
+
+      ctx.fillStyle = '#FFFFFF';
+      roundRect(ctx, 130, 1460, 820, 120, 60);
+      ctx.fill();
+      ctx.fillStyle = '#09090D';
+      ctx.font = '700 34px Inter, system-ui, sans-serif';
+      ctx.fillText('Join on strangerlink-bd.github.io', 540, 1532);
+
+      ctx.fillStyle = '#71717A';
+      ctx.font = '500 26px Inter, system-ui, sans-serif';
+      ctx.fillText('Zero Signup • Real-time Chat • Games • Voice', 540, 1650);
+
+      const blob = await new Promise((res) => canvas.toBlob(res, 'image/png'));
+      if (!blob) return;
+      const file = new File([blob], 'strangerlink-story.png', { type: 'image/png' });
+
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({
+            files: [file],
+            title: 'StrangerLink Story Card',
+            text: `${headline} Join me on StrangerLink: ${refUrl}`
+          });
+          showToast('Story Card shared! 🎉');
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'strangerlink-story.png';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      try { await navigator.clipboard.writeText(refUrl); } catch (_) {}
+      showToast('Story Card downloaded & referral link copied! 📸');
+    };
+
+    const proShareBtn = document.getElementById('share-vibe-card-btn');
+    if (proShareBtn) {
+      proShareBtn.addEventListener('click', () => {
+        window.__slShareStoryCard({
+          badge: 'STRANGERLINK VIBE',
+          statValue: `${window.__slTrustScore || 100} 🔥`,
+          statLabel: 'Safe Vibe Trust Score',
+          headline: 'Chat anonymously, play Word Chain & connect!',
+          subline: window.__slIsPro ? '⚡ StrangerLink Pro Member' : 'Join with my link for 3x referral Pro!'
+        });
+      });
+    }
+  })();
+
+  // ==================== CAPACITOR NATIVE APP: FCM PUSH + ADMOB REWARDED (#3) ====================
+  (function initCapacitorNative() {
+    const cap = window.Capacitor;
+    const isNative = Boolean(cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform());
+    const plugins = (cap && cap.Plugins) || {};
+
+    // 1. Real Background FCM Push Registration (Capacitor PushNotifications)
+    if (isNative && plugins.PushNotifications) {
+      const Push = plugins.PushNotifications;
+      Push.requestPermissions().then((perm) => {
+        if (perm && perm.receive === 'granted') {
+          return Push.register();
+        }
+      }).catch(() => {});
+
+      Push.addListener('registration', (token) => {
+        if (token && token.value) {
+          db.ref(`rooms/__fcmTokens__/${myUid}`).set({
+            token: token.value,
+            platform: (typeof cap.getPlatform === 'function' ? cap.getPlatform() : 'android'),
+            updatedAt: firebase.database.ServerValue.TIMESTAMP
+          }).catch(() => {});
+        }
+      });
+
+      Push.addListener('pushNotificationActionPerformed', () => {
+        const fbBtn = document.getElementById('friends-btn');
+        if (fbBtn) fbBtn.click();
+      });
+    }
+
+    // 2. AdMob Rewarded Video Ad -> 1 Free Reconnect
+    const ADMOB_REWARDED_ID = 'ca-app-pub-3940256099942544/5224354917'; // Replace with production AdMob Rewarded Unit ID
+    if (isNative && plugins.AdMob) {
+      try { plugins.AdMob.initialize({ initializeForTesting: false }); } catch (_) {}
+    }
+
+    window.__slWatchRewardedAdForReconnect = async function () {
+      if (isNative && plugins.AdMob) {
+        try {
+          await plugins.AdMob.prepareRewardVideoAd({ adId: ADMOB_REWARDED_ID });
+          const reward = await plugins.AdMob.showRewardVideoAd();
+          if (reward) {
+            const cur = Number(localStorage.getItem('sl_ad_reconnects') || '0') || 0;
+            localStorage.setItem('sl_ad_reconnects', String(cur + 1));
+            showToast('Reward earned: +1 Free Reconnect! ⚡');
+            return true;
+          }
+        } catch (_) {
+          showToast('Ad unavailable right now. Try again shortly.');
+          return false;
+        }
+      }
+      return false;
+    };
   })();
 })();
