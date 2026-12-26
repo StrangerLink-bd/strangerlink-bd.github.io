@@ -2453,6 +2453,9 @@
       vibeBtn.classList.remove('hidden');
       vibeBtn.textContent = '✨ Vibe';
     }
+    const aiMentionPill = document.getElementById('ai-mention-pill');
+    if (aiMentionPill) aiMentionPill.classList.add('hidden');
+    if (typeof window.__slClearMentionChip === 'function') window.__slClearMentionChip();
     window.__slSessionAiPersona = '';
     window.__slSessionAiLang = '';
     setComposerEnabled(true);
