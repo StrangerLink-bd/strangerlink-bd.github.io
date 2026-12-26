@@ -2548,9 +2548,12 @@ body.in-chat-mode .chat-messages {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 14px;
+  padding: 7px 14px;
   border-top: 1px solid var(--border);
   background: var(--surface);
+  flex-shrink: 0;
+  position: relative;
+  z-index: 25;
 }
 
 [data-theme="dark"] .mention-chip {

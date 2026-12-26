@@ -5257,6 +5257,7 @@
       window.__slMentionAiActive = false;
       if (aiMentionBar) aiMentionBar.classList.add('hidden');
       if (aiMentionPopup) aiMentionPopup.classList.add('hidden');
+      if (aiMentionPill) { aiMentionPill.style.background = ''; aiMentionPill.style.color = ''; aiMentionPill.style.borderColor = ''; }
     };
 
     const activateMentionChip = (stripAtToken) => {
@@ -5267,6 +5268,7 @@
       window.__slMentionAiActive = true;
       if (aiMentionBar) aiMentionBar.classList.remove('hidden');
       if (aiMentionPopup) aiMentionPopup.classList.add('hidden');
+      if (aiMentionPill) { aiMentionPill.style.background = '#2563eb'; aiMentionPill.style.color = '#fff'; aiMentionPill.style.borderColor = '#2563eb'; }
       messageInput.focus();
     };
 
