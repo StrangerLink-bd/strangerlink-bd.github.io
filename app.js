@@ -2817,6 +2817,8 @@
     reportBtn.classList.add('hidden');
     chatMenu.classList.add('hidden');
     setComposerEnabled(false);
+    const aiMentionPill = document.getElementById('ai-mention-pill');
+    if (aiMentionPill) aiMentionPill.classList.add('hidden');
     const vibeBtn = document.getElementById('ai-vibe-btn');
     if (vibeBtn) vibeBtn.classList.add('hidden');
     window.__slSessionAiPersona = '';
@@ -3791,8 +3793,12 @@
     setComposerEnabled(true);
     startChatTimer();
 
-    setStatus('connected', `Private Room: ${code}`, `You are Stranger ${myNum} • 1 online`);
-    addSystemMessage(`Joined Private Room ${code} as Stranger ${myNum}. Anyone with code ${code} can join!`);
+    setStatus('connected', `Room: ${code}`, `You are Stranger ${myNum} • 1 online`);
+    const vibeBtn = document.getElementById('ai-vibe-btn');
+    if (vibeBtn) vibeBtn.classList.add('hidden');
+    const aiMentionPill = document.getElementById('ai-mention-pill');
+    if (aiMentionPill) aiMentionPill.classList.remove('hidden');
+    addSystemMessage(`Joined Room ${code} as Stranger ${myNum}. Type @ai <question> to ask Stranger AI!`);
     playSound('match');
     sendHeartbeat();
 
@@ -3821,7 +3827,7 @@
       initialMembersLoaded = true;
       privateMembersMap = nextMap;
       const count = Math.max(1, Object.keys(nextMap).length);
-      setStatus('connected', `Private Room: ${code}`, `You are Stranger ${myNum} • ${count} online`);
+      setStatus('connected', `Room: ${code}`, `You are Stranger ${myNum} • ${count} online`);
     };
     membersRef.on('value', onMembers);
     roomListeners.push({ ref: membersRef, event: 'value', cb: onMembers });
@@ -3853,7 +3859,7 @@
     msgRef.on('child_added', onMsg);
     roomListeners.push({ ref: msgRef, event: 'child_added', cb: onMsg });
 
-    const onMsgChanged = (snap) => {
+    const onMsgChanged = async (snap) => {
       const m = snap.val();
       const id = snap.key;
       const entry = msgElements.get(id);
@@ -3861,12 +3867,19 @@
       const prevCount = entry.data.reactions ? Object.keys(entry.data.reactions).length : 0;
       const newCount = m.reactions ? Object.keys(m.reactions).length : 0;
       const prevText = entry.data.text;
-      entry.data = { id, ...m };
+      const nextData = { id, ...m };
+      if (nextData.e2ee && nextData.iv && nextData.ct && typeof window.__slDecryptE2ee === 'function') {
+        try {
+          const dec = await window.__slDecryptE2ee(code, nextData.iv, nextData.ct);
+          if (dec) nextData.text = `🔒 ${dec}`;
+        } catch (_) {}
+      }
+      entry.data = nextData;
       if (m.deleted) {
         applyUnsentToUi(id, m.from === myUid, Boolean(m.vanished));
         return;
       }
-      if (m.text !== prevText || m.type === 'wyr') {
+      if (nextData.text !== prevText || m.type === 'wyr') {
         renderBubbleContent(entry.bubble, entry.data);
       }
       if (m.editedAt && entry.editedEl) entry.editedEl.textContent = '• Edited';
@@ -5205,5 +5218,16 @@
       const ptBuf = await window.crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(ivB64) }, key, fromB64(ctB64));
       return new TextDecoder().decode(ptBuf);
     };
+    const aiMentionPill = document.getElementById('ai-mention-pill');
+    if (aiMentionPill) {
+      aiMentionPill.addEventListener('click', () => {
+        if (chatState !== 'connected') return;
+        const cur = messageInput.value;
+        if (!/^@ai\b/i.test(cur)) {
+          messageInput.value = `@ai ${cur}`;
+        }
+        messageInput.focus();
+      });
+    }
   })();
 })();

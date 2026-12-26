@@ -520,8 +520,9 @@ body {
 .chat-status-wrap {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 10px;
   min-width: 0;
+  flex: 1;
 }
 
 .status-dot {
@@ -552,17 +553,22 @@ body {
 .chat-status-title-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  min-width: 0;
 }
 
 .chat-status-title {
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .chat-timer {
   font-size: 11px;
+  flex-shrink: 0;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--text-muted);
