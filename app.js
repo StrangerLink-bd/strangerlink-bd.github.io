@@ -3058,7 +3058,38 @@
       cancelComposerMode();
     }
 
-    db.ref(`rooms/${currentRoomId}/messages`).push(payload);
+    const e2eeToggle = document.getElementById('private-e2ee-toggle');
+    const useE2ee = isPrivateGroup && e2eeToggle && e2eeToggle.checked && window.crypto && window.crypto.subtle && typeof window.__slEncryptE2ee === 'function';
+    const rawMsgForAi = check.text;
+
+    const dispatchPayload = async () => {
+      if (useE2ee && privateRoomCode) {
+        try {
+          const enc = await window.__slEncryptE2ee(privateRoomCode, payload.text);
+          if (enc) {
+            payload.e2ee = true;
+            payload.iv = enc.iv;
+            payload.ct = enc.ct;
+            payload.text = '🔒 Encrypted message';
+          }
+        } catch (_) {}
+      }
+      db.ref(`rooms/${currentRoomId}/messages`).push(payload);
+      if (isPrivateGroup && /^@ai(\s+|$)/i.test(rawMsgForAi)) {
+        const q = rawMsgForAi.replace(/^@ai\s*/i, '').trim() || 'Say hello to everyone in this private room!';
+        askGeminiCsAi(`[Group Room Co-Host] ${q}`).then((reply) => {
+          if (chatState === 'connected' && isPrivateGroup && currentRoomId) {
+            db.ref(`rooms/${currentRoomId}/messages`).push({
+              from: 'Stranger AI',
+              senderNum: '🤖 AI',
+              text: `🤖 ${reply}`,
+              ts: firebase.database.ServerValue.TIMESTAMP
+            }).catch(() => {});
+          }
+        }).catch(() => {});
+      }
+    };
+    dispatchPayload();
     if (currentPartnerUid && getFriendById(currentPartnerUid)) {
       if (!isUserOnline(currentPartnerUid)) {
         db.ref(`rooms/__inbox__/${currentPartnerUid}/${myUid}`).set({
@@ -3797,11 +3828,18 @@
 
     // Messages
     const msgRef = roomRef.child('messages');
-    const onMsg = (snap) => {
+    const onMsg = async (snap) => {
       const m = snap.val();
       const id = snap.key;
       if (!m || (!m.text && !m.deleted)) return;
-      addChatBubble(id, { id, ...m });
+      const msgObj = { id, ...m };
+      if (msgObj.e2ee && msgObj.iv && msgObj.ct && typeof window.__slDecryptE2ee === 'function') {
+        try {
+          const dec = await window.__slDecryptE2ee(code, msgObj.iv, msgObj.ct);
+          if (dec) msgObj.text = `🔒 ${dec}`;
+        } catch (_) {}
+      }
+      addChatBubble(id, msgObj);
       if (m.from !== myUid && !m.deleted) {
         typingIndicator.classList.add('hidden');
         playSound('receive');
@@ -5084,5 +5122,88 @@
         addSystemMessage(`✨ AI Vibe updated for this chat (${custom ? selectedVibeLabel : 'Admin Default'}${lang ? ' • ' + lang : ''}).`);
       });
     }
+
+    // 5. User-Created Saved AI Personas (Character.ai-style)
+    const savedPersonasWrap = document.getElementById('ai-saved-personas');
+    const personaNameInput = document.getElementById('ai-persona-name-input');
+    const savePersonaBtn = document.getElementById('ai-save-persona-btn');
+    const loadSavedPersonas = () => {
+      try { return JSON.parse(localStorage.getItem('sl_custom_ai_personas') || '[]'); } catch (_) { return []; }
+    };
+    const renderSavedPersonas = () => {
+      if (!savedPersonasWrap) return;
+      const list = loadSavedPersonas();
+      savedPersonasWrap.innerHTML = '';
+      list.forEach((p, idx) => {
+        const chip = document.createElement('div');
+        chip.className = 'quick-chip';
+        chip.style.display = 'inline-flex';
+        chip.style.alignItems = 'center';
+        chip.style.gap = '6px';
+        const lbl = document.createElement('span');
+        lbl.textContent = `🎭 ${p.name}`;
+        lbl.style.cursor = 'pointer';
+        lbl.addEventListener('click', () => {
+          selectedVibeLabel = p.name;
+          if (aiVibeInput) aiVibeInput.value = p.prompt;
+        });
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.textContent = '✕';
+        del.style.cssText = 'background:transparent;border:none;color:inherit;cursor:pointer;font-size:11px;opacity:0.7;';
+        del.addEventListener('click', () => {
+          const next = loadSavedPersonas().filter((_, i) => i !== idx);
+          localStorage.setItem('sl_custom_ai_personas', JSON.stringify(next));
+          renderSavedPersonas();
+        });
+        chip.appendChild(lbl);
+        chip.appendChild(del);
+        savedPersonasWrap.appendChild(chip);
+      });
+    };
+    renderSavedPersonas();
+    if (savePersonaBtn && personaNameInput && aiVibeInput) {
+      savePersonaBtn.addEventListener('click', () => {
+        const name = personaNameInput.value.trim();
+        const prompt = aiVibeInput.value.trim();
+        if (!name || !prompt) { showToast('Enter both persona name & instruction'); return; }
+        const list = loadSavedPersonas();
+        list.unshift({ name, prompt });
+        localStorage.setItem('sl_custom_ai_personas', JSON.stringify(list.slice(0, 12)));
+        personaNameInput.value = '';
+        renderSavedPersonas();
+        showToast(`Saved persona "${name}"!`);
+      });
+    }
+
+    // 6. True E2EE (AES-GCM 256-bit) Helpers for Private Rooms
+    const keyCache = new Map();
+    async function deriveE2eeKey(roomCode) {
+      if (keyCache.has(roomCode)) return keyCache.get(roomCode);
+      const enc = new TextEncoder();
+      const baseKey = await window.crypto.subtle.importKey('raw', enc.encode(String(roomCode)), 'PBKDF2', false, ['deriveKey']);
+      const aesKey = await window.crypto.subtle.deriveKey(
+        { name: 'PBKDF2', salt: enc.encode('strangerlink-e2ee-salt-v1'), iterations: 10000, hash: 'SHA-256' },
+        baseKey,
+        { name: 'AES-GCM', length: 256 },
+        false,
+        ['encrypt', 'decrypt']
+      );
+      keyCache.set(roomCode, aesKey);
+      return aesKey;
+    }
+    window.__slEncryptE2ee = async (roomCode, plainText) => {
+      const key = await deriveE2eeKey(roomCode);
+      const iv = window.crypto.getRandomValues(new Uint8Array(12));
+      const ctBuf = await window.crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(plainText));
+      const toB64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
+      return { iv: toB64(iv), ct: toB64(ctBuf) };
+    };
+    window.__slDecryptE2ee = async (roomCode, ivB64, ctB64) => {
+      const key = await deriveE2eeKey(roomCode);
+      const fromB64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+      const ptBuf = await window.crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(ivB64) }, key, fromB64(ctB64));
+      return new TextDecoder().decode(ptBuf);
+    };
   })();
 })();

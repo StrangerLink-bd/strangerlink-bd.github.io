@@ -247,6 +247,10 @@
             <button type="button" class="btn-outline-sm" id="join-room-btn">Join</button>
             <button type="button" class="btn-outline-sm" id="create-room-btn">Create</button>
           </div>
+          <label class="mech-toggle" style="margin-top:6px;">
+            <input type="checkbox" id="private-e2ee-toggle" />
+            <span>🔒 End-to-End Encrypted (AES-GCM)</span>
+          </label>
         </div>
 
         <!-- Optional Interests -->
@@ -770,6 +774,14 @@
         <label class="field-label" style="margin-bottom:5px;">Custom Instruction <span class="field-optional">(optional)</span></label>
         <input type="text" id="ai-vibe-custom-input" class="room-code-input" placeholder="e.g. Help me practice English / Talk like a detective" maxlength="220" style="width:100%;text-align:left;" />
       </div>
+      <div style="margin-bottom:10px;">
+        <label class="field-label" style="margin-bottom:5px;">Save as My Persona <span class="field-optional">(reusable)</span></label>
+        <div style="display:flex;gap:6px;">
+          <input type="text" id="ai-persona-name-input" class="room-code-input" placeholder="Persona name (e.g. IELTS Coach)" maxlength="24" style="flex:1;text-align:left;" />
+          <button type="button" class="btn-outline-sm" id="ai-save-persona-btn">Save</button>
+        </div>
+        <div id="ai-saved-personas" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;"></div>
+      </div>
       <div style="margin-bottom:14px;">
         <label class="field-label" style="margin-bottom:5px;">Language</label>
         <select id="ai-vibe-lang-select" class="room-code-input" style="width:100%;text-align:left;">
@@ -799,7 +811,7 @@
     </div>
   </div>
 
-  <script src="app.js?v=53"></script>
+  <script src="app.js?v=54"></script>
   <script>
     (function () {
       const bindModal = (openId, modalId, closeId) => {
