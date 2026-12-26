@@ -999,6 +999,37 @@
       return;
     }
 
+    if (invite.type === 'reconnect_accept') {
+      myInviteRef.remove();
+      const pending = window.__slPendingReconnect;
+      if (pending && pending.roomId === invite.roomId && chatState !== 'connected') {
+        if (pending.timer) clearTimeout(pending.timer);
+        window.__slPendingReconnect = null;
+        leaveQueue();
+        cleanupRoom(true);
+        showChatView();
+        joinRoom(invite.roomId, invite.from, invite.region || pending.region || 'BD', []);
+        showToast('Stranger accepted! Reconnected ⚡');
+      }
+      return;
+    }
+
+    if (invite.type === 'reconnect_decline') {
+      myInviteRef.remove();
+      const pending = window.__slPendingReconnect;
+      if (pending && pending.roomId === invite.roomId) {
+        if (pending.timer) clearTimeout(pending.timer);
+        window.__slPendingReconnect = null;
+        if (pending.btn) {
+          pending.btn.textContent = 'Declined';
+          pending.btn.disabled = true;
+        }
+      }
+      db.ref(`rooms/${invite.roomId}`).remove().catch(() => {});
+      showToast('Stranger declined the reconnect request.');
+      return;
+    }
+
     if (invite.type === 'friend_chat') {
       myInviteRef.remove();
       const friend = getFriendById(invite.from);
@@ -1029,6 +1060,15 @@
     const inv = pendingDirectInvite;
     pendingDirectInvite = null;
     directInviteModal.classList.add('hidden');
+    if (inv.type === 'reconnect' && inv.from) {
+      db.ref(`invites/${inv.from}`).set({
+        type: 'reconnect_accept',
+        from: myUid,
+        roomId: inv.roomId,
+        region: inv.region || 'BD',
+        ts: firebase.database.ServerValue.TIMESTAMP
+      }).catch(() => {});
+    }
     leaveQueue();
     cleanupRoom(true);
     showChatView();
@@ -1036,8 +1076,17 @@
   });
 
   directInviteDecline.addEventListener('click', () => {
+    const inv = pendingDirectInvite;
     pendingDirectInvite = null;
     directInviteModal.classList.add('hidden');
+    if (inv && inv.type === 'reconnect' && inv.from) {
+      db.ref(`invites/${inv.from}`).set({
+        type: 'reconnect_decline',
+        from: myUid,
+        roomId: inv.roomId,
+        ts: firebase.database.ServerValue.TIMESTAMP
+      }).catch(() => {});
+    }
   });
 
   // ============================================================
@@ -4972,6 +5021,27 @@
           return;
         }
         const newRoomId = `rec_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+        if (window.__slPendingReconnect && window.__slPendingReconnect.timer) {
+          clearTimeout(window.__slPendingReconnect.timer);
+        }
+        recBtn.disabled = true;
+        recBtn.textContent = '⏳ Waiting...';
+        const timeoutId = setTimeout(() => {
+          if (window.__slPendingReconnect && window.__slPendingReconnect.roomId === newRoomId) {
+            window.__slPendingReconnect = null;
+            recBtn.disabled = false;
+            recBtn.textContent = '⚡ Reconnect';
+            db.ref(`rooms/${newRoomId}`).remove().catch(() => {});
+            showToast('No response to reconnect request.');
+          }
+        }, 30000);
+        window.__slPendingReconnect = {
+          roomId: newRoomId,
+          partnerUid,
+          region: selectedRegion,
+          btn: recBtn,
+          timer: timeoutId
+        };
         db.ref(`rooms/${newRoomId}/meta`).set({
           users: { [myUid]: true, [partnerUid]: true },
           createdAt: firebase.database.ServerValue.TIMESTAMP,
@@ -4985,9 +5055,14 @@
             ts: firebase.database.ServerValue.TIMESTAMP
           });
         }).then(() => {
-          joinRoom(newRoomId, partnerUid, selectedRegion, []);
-          showToast('Reconnect invite sent!');
-        }).catch(() => showToast('Could not send reconnect invite'));
+          showToast('Reconnect invite sent! Waiting for stranger...');
+        }).catch(() => {
+          clearTimeout(timeoutId);
+          window.__slPendingReconnect = null;
+          recBtn.disabled = false;
+          recBtn.textContent = '⚡ Reconnect';
+          showToast('Could not send reconnect invite');
+        });
       });
 
       card.appendChild(lbl);
