@@ -323,6 +323,7 @@
                 <button type="button" class="topbar-menu-item danger hidden" id="report-btn">Report &amp; Block</button>
               </div>
             </div>
+            <button type="button" class="btn-outline-sm hidden" id="ai-vibe-btn" title="Customize AI Personality for this chat">✨ Vibe</button>
             <button type="button" class="btn-outline-sm" id="end-btn">End</button>
           </div>
         </div>
@@ -752,6 +753,39 @@
     </div>
   </div>
 
+  <!-- ==================== AI VIBE / PER-CHAT PERSONA MODAL ==================== -->
+  <div class="modal-backdrop hidden" id="ai-vibe-modal" role="dialog" aria-modal="true" aria-labelledby="ai-vibe-title">
+    <div class="modal-card">
+      <h2 id="ai-vibe-title" class="modal-title">✨ Customize AI Vibe</h2>
+      <p class="modal-desc" style="margin-bottom:10px;">Set a custom personality just for this chat session.</p>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;" id="ai-vibe-chips">
+        <button type="button" class="quick-chip" data-vibe-label="Default" data-vibe-prompt="">Default</button>
+        <button type="button" class="quick-chip" data-vibe-label="Friendly BD" data-vibe-prompt="Speak like a fun, friendly Bangladeshi college friend in natural Banglish.">Friendly BD</button>
+        <button type="button" class="quick-chip" data-vibe-label="Witty" data-vibe-prompt="Be witty, sarcastic, and playful with clever comebacks.">Witty &amp; Sarcastic</button>
+        <button type="button" class="quick-chip" data-vibe-label="Deep Listener" data-vibe-prompt="Be a calm, empathetic late-night listener who asks thoughtful questions.">Deep Listener</button>
+        <button type="button" class="quick-chip" data-vibe-label="Study Buddy" data-vibe-prompt="Act like a smart coding and study mentor who explains things clearly.">Study Buddy</button>
+        <button type="button" class="quick-chip" data-vibe-label="Playful" data-vibe-prompt="Be charming, lighthearted, and fun in conversation.">Playful</button>
+      </div>
+      <div style="margin-bottom:10px;">
+        <label class="field-label" style="margin-bottom:5px;">Custom Instruction <span class="field-optional">(optional)</span></label>
+        <input type="text" id="ai-vibe-custom-input" class="room-code-input" placeholder="e.g. Help me practice English / Talk like a detective" maxlength="220" style="width:100%;text-align:left;" />
+      </div>
+      <div style="margin-bottom:14px;">
+        <label class="field-label" style="margin-bottom:5px;">Language</label>
+        <select id="ai-vibe-lang-select" class="room-code-input" style="width:100%;text-align:left;">
+          <option value="">Default (Auto-Match)</option>
+          <option value="banglish">Banglish</option>
+          <option value="bangla">Bangla Script</option>
+          <option value="english">English</option>
+        </select>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-outline-pill" id="ai-vibe-cancel-btn">Cancel</button>
+        <button type="button" class="btn-black-pill" id="ai-vibe-apply-btn">Apply Vibe</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== FEEDBACK MODAL ==================== -->
   <div class="modal-backdrop hidden" id="feedback-modal" role="dialog" aria-modal="true" aria-labelledby="feedback-title">
     <div class="modal-card">
@@ -765,7 +799,7 @@
     </div>
   </div>
 
-  <script src="app.js?v=50"></script>
+  <script src="app.js?v=51"></script>
   <script>
     (function () {
       const bindModal = (openId, modalId, closeId) => {

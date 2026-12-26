@@ -2352,10 +2352,12 @@
       return "Stranger AI proxy ekhono connect kora hoyni!";
     }
 
-    const langRule = aiLangConfig === 'banglish' ? ' Always reply in natural Banglish.'
-      : aiLangConfig === 'bangla' ? ' Always reply in Bengali script.'
-      : aiLangConfig === 'english' ? ' Always reply in English.' : '';
-    const sysPrompt = `${CS_AI_SYSTEM}${aiCustomPersona ? ' Additional behavior: ' + aiCustomPersona : ''}${langRule}`;
+    const activeLang = window.__slSessionAiLang || aiLangConfig;
+    const langRule = activeLang === 'banglish' ? ' Always reply in natural Banglish.'
+      : activeLang === 'bangla' ? ' Always reply in Bengali script.'
+      : activeLang === 'english' ? ' Always reply in English.' : '';
+    const activePersona = window.__slSessionAiPersona || aiCustomPersona;
+    const sysPrompt = `${CS_AI_SYSTEM}${activePersona ? ' Additional behavior: ' + activePersona : ''}${langRule}`;
 
     try {
       const controller = new AbortController();
@@ -2412,6 +2414,13 @@
     reportBtn.classList.add('hidden');
     toolVoiceCallBtn.classList.add('hidden');
     toolBoardBtn.classList.add('hidden');
+    const vibeBtn = document.getElementById('ai-vibe-btn');
+    if (vibeBtn) {
+      vibeBtn.classList.remove('hidden');
+      vibeBtn.textContent = '✨ Vibe';
+    }
+    window.__slSessionAiPersona = '';
+    window.__slSessionAiLang = '';
     setComposerEnabled(true);
     startChatTimer();
 
@@ -2808,6 +2817,10 @@
     reportBtn.classList.add('hidden');
     chatMenu.classList.add('hidden');
     setComposerEnabled(false);
+    const vibeBtn = document.getElementById('ai-vibe-btn');
+    if (vibeBtn) vibeBtn.classList.add('hidden');
+    window.__slSessionAiPersona = '';
+    window.__slSessionAiLang = '';
     resetSkipConfirm();
     playSound('end');
 
@@ -5026,6 +5039,48 @@
           proTrxInput.value = '';
           showToast('TrxID submitted! Admin will activate your Pro soon.');
         }).catch(() => {});
+      });
+    }
+
+    // 4. Per-Chat AI Vibe Customization
+    const aiVibeBtn = document.getElementById('ai-vibe-btn');
+    const aiVibeModal = document.getElementById('ai-vibe-modal');
+    const aiVibeCancel = document.getElementById('ai-vibe-cancel-btn');
+    const aiVibeApply = document.getElementById('ai-vibe-apply-btn');
+    const aiVibeInput = document.getElementById('ai-vibe-custom-input');
+    const aiVibeLang = document.getElementById('ai-vibe-lang-select');
+    let selectedVibeLabel = 'Default';
+
+    if (aiVibeBtn && aiVibeModal) {
+      aiVibeBtn.addEventListener('click', () => {
+        if (aiVibeInput) aiVibeInput.value = window.__slSessionAiPersona || '';
+        if (aiVibeLang) aiVibeLang.value = window.__slSessionAiLang || '';
+        aiVibeModal.classList.remove('hidden');
+      });
+    }
+    if (aiVibeCancel && aiVibeModal) aiVibeCancel.addEventListener('click', () => aiVibeModal.classList.add('hidden'));
+    if (aiVibeModal) aiVibeModal.addEventListener('click', (e) => { if (e.target === aiVibeModal) aiVibeModal.classList.add('hidden'); });
+
+    document.querySelectorAll('[data-vibe-prompt]').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        selectedVibeLabel = chip.dataset.vibeLabel || 'Custom';
+        if (aiVibeInput) aiVibeInput.value = chip.dataset.vibePrompt || '';
+        document.querySelectorAll('[data-vibe-prompt]').forEach((c) => c.classList.remove('active'));
+        chip.classList.add('active');
+      });
+    });
+
+    if (aiVibeApply && aiVibeModal) {
+      aiVibeApply.addEventListener('click', () => {
+        const custom = aiVibeInput ? aiVibeInput.value.trim() : '';
+        const lang = aiVibeLang ? aiVibeLang.value : '';
+        window.__slSessionAiPersona = custom;
+        window.__slSessionAiLang = lang;
+        if (aiVibeBtn) {
+          aiVibeBtn.textContent = custom ? `✨ ${selectedVibeLabel}` : '✨ Vibe';
+        }
+        aiVibeModal.classList.add('hidden');
+        addSystemMessage(`✨ AI Vibe updated for this chat (${custom ? selectedVibeLabel : 'Admin Default'}${lang ? ' • ' + lang : ''}).`);
       });
     }
   })();
