@@ -1103,6 +1103,22 @@
   });
   saveChatBtn.addEventListener('click', () => chatMenu.classList.add('hidden'));
   reportBtn.addEventListener('click', () => chatMenu.classList.add('hidden'));
+  const menuVibeBtn = document.getElementById('menu-vibe-btn');
+  const menuPrefsBtn = document.getElementById('menu-prefs-btn');
+  if (menuVibeBtn) {
+    menuVibeBtn.addEventListener('click', () => {
+      chatMenu.classList.add('hidden');
+      const vm = document.getElementById('ai-vibe-modal');
+      if (vm) vm.classList.remove('hidden');
+    });
+  }
+  if (menuPrefsBtn) {
+    menuPrefsBtn.addEventListener('click', () => {
+      chatMenu.classList.add('hidden');
+      const sm = document.getElementById('settings-modal');
+      if (sm) sm.classList.remove('hidden');
+    });
+  }
 
   // ============================================================
   // FRIENDS LIST MODAL & NICKNAME PROMPT

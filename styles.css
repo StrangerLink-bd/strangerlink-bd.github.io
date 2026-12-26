@@ -523,6 +523,13 @@ body {
   gap: 10px;
   min-width: 0;
   flex: 1;
+  overflow: hidden;
+}
+
+.chat-status-wrap > div {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
 }
 
 .status-dot {
