@@ -993,6 +993,8 @@
     if (invite.type === 'reconnect') {
       myInviteRef.remove();
       pendingDirectInvite = invite;
+      const tEl = document.getElementById('direct-invite-title');
+      if (tEl) tEl.textContent = 'Reconnect Request';
       directInviteDesc.textContent = 'Your previous stranger wants to reconnect with you!';
       directInviteModal.classList.remove('hidden');
       playSound('notif');
@@ -1039,6 +1041,8 @@
         showWhatsAppBanner(friend, 'Started a chat with you — tap to open', invite.roomId);
       } else {
         pendingDirectInvite = invite;
+        const tEl = document.getElementById('direct-invite-title');
+        if (tEl) tEl.textContent = 'Friend wants to chat';
         directInviteDesc.textContent = `${friend.name} wants to start a private chat with you.`;
         directInviteModal.classList.remove('hidden');
         playSound('notif');
@@ -1401,7 +1405,13 @@
   friendsCloseBtn.addEventListener('click', () => friendsModal.classList.add('hidden'));
   [friendsModal, friendNameModal, directInviteModal].forEach((m) => {
     m.addEventListener('click', (e) => {
-      if (e.target === m) m.classList.add('hidden');
+      if (e.target === m) {
+        if (m === directInviteModal && pendingDirectInvite) {
+          directInviteDecline.click();
+        } else {
+          m.classList.add('hidden');
+        }
+      }
     });
   });
 
